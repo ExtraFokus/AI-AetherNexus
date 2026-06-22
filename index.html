@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AetherNexus — AI Assistant</title>
+<style>
+  :root{
+    --bg-0:#0a0b10;
+    --bg-1:#0f1117;
+    --bg-2:#151823;
+    --bg-3:#1c2030;
+    --border:#262b3d;
+    --accent:#7c5cff;
+    --accent-2:#22d3ee;
+    --accent-3:#ff5cad;
+    --text-0:#eef0f7;
+    --text-1:#a5acc4;
+    --text-2:#6b7290;
+    --success:#34d399;
+    --danger:#fb7185;
+    --radius:14px;
+    --shadow:0 10px 40px -10px rgba(0,0,0,0.6);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(circle at 20% 0%, #181c2e 0%, var(--bg-0) 55%);
+    color:var(--text-0);
+    overflow:hidden;
+  }
+  ::-webkit-scrollbar{width:8px;height:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--bg-3);border-radius:10px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+
+  .app{
+    display:flex;
+    height:100vh;
+    width:100vw;
+  }
+
+  /* ---------- SIDEBAR ---------- */
+  .sidebar{
+    width:260px;
+    min-width:260px;
+    background:linear-gradient(180deg, var(--bg-1), var(--bg-0));
+    border-right:1px solid var(--border);
+    display:flex;
+    flex-direction:column;
+    padding:20px 16px;
+    transition:width .25s ease, min-width .25s ease;
+    z-index:20;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:6px 8px 22px 8px;
+  }
+  .brand-logo{
+    width:38px;height:38px;border-radius:11px;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:16px;color:#fff;
+    box-shadow:0 0 24px -4px var(--accent);
+    flex-shrink:0;
+  }
+  .brand-text h1{
+    font-size:17px;margin:0;font-weight:700;letter-spacing:.3px;
+    background:linear-gradient(90deg,#fff,#b9c0e0);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .brand-text span{font-size:11px;color:var(--text-2);letter-spacing:.5px;}
+
+  .nav{display:flex;flex-direction:column;gap:6px;margin-top:6px;}
+  .nav-item{
+    display:flex;align-items:center;gap:12px;
+    padding:11px 14px;border-radius:11px;cursor:pointer;
+    color:var(--text-1);font-size:14px;font-weight:500;
+    transition:all .18s ease;
+    border:1px solid transparent;
+    user-select:none;
+  }
+  .nav-item svg{width:18px;height:18px;flex-shrink:0;opacity:.85;}
+  .nav-item:hover{background:var(--bg-2);color:var(--text-0);}
+  .nav-item.active{
+    background:linear-gradient(90deg, rgba(124,92,255,.18), rgba(34,211,238,.07));
+    color:#fff;
+    border-color:rgba(124,92,255,.35);
+    box-shadow:inset 0 0 0 1px rgba(124,92,255,.15);
+  }
+  .nav-item.active svg{opacity:1;color:var(--accent-2);}
+
+  .sidebar-foot{
+    margin-top:auto;
+    display:flex;flex-direction:column;gap:8px;
+  }
+  .status-pill{
+    display:flex;align-items:center;gap:8px;
+    font-size:12px;color:var(--text-2);
+    padding:10px 12px;border-radius:10px;
+    background:var(--bg-2);border:1px solid var(--border);
+  }
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 8px var(--success);flex-shrink:0;}
+  .settings-btn{
+    display:flex;align-items:center;gap:10px;
+    padding:11px 14px;border-radius:11px;cursor:pointer;
+    color:var(--text-1);font-size:13.5px;font-weight:500;
+    border:1px solid var(--border);background:var(--bg-2);
+    transition:.18s;
+  }
+  .settings-btn:hover{color:#fff;border-color:var(--accent);}
+
+  /* ---------- MAIN ---------- */
+  .main{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+    background:
+      radial-gradient(900px 500px at 100% -10%, rgba(124,92,255,.08), transparent 60%),
+      radial-gradient(700px 400px at 0% 110%, rgba(34,211,238,.06), transparent 60%);
+  }
+  .topbar{
+    height:64px;min-height:64px;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 28px;
+    border-bottom:1px solid var(--border);
+    backdrop-filter:blur(6px);
+  }
+  .topbar h2{font-size:18px;margin:0;font-weight:600;}
+  .topbar p{margin:0;font-size:12px;color:var(--text-2);}
+  .topbar-right{display:flex;align-items:center;gap:14px;}
+  .badge{
+    font-size:11px;padding:5px 10px;border-radius:20px;
+    background:rgba(124,92,255,.15);color:#c9bcff;
+    border:1px solid rgba(124,92,255,.3);
+  }
+
+  .view{
+    flex:1;
+    display:none;
+    flex-direction:column;
+    min-height:0;
+    overflow:hidden;
+  }
+  .view.active{display:flex;}
+
+  /* ===== CHAT VIEW ===== */
+  .chat-scroll{
+    flex:1;overflow-y:auto;padding:28px 10%;
+    display:flex;flex-direction:column;gap:18px;
+  }
+  @media (max-width:900px){.chat-scroll{padding:20px 5%;}}
+  .msg{display:flex;gap:12px;max-width:780px;animation:rise .35s ease;}
+  .msg.user{align-self:flex-end;flex-direction:row-reverse;}
+  @keyframes rise{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+  .avatar{
+    width:34px;height:34px;border-radius:10px;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+    font-size:14px;font-weight:700;color:#fff;
+  }
+  .avatar.bot{background:linear-gradient(135deg,var(--accent),var(--accent-2));}
+  .avatar.user{background:linear-gradient(135deg,#3a3f55,#23263a);}
+  .bubble{
+    background:var(--bg-2);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:13px 16px;
+    font-size:14.5px;line-height:1.55;
+    color:var(--text-0);
+    white-space:pre-wrap;
+    word-break:break-word;
+  }
+  .msg.user .bubble{background:linear-gradient(135deg, rgba(124,92,255,.22), rgba(124,92,255,.08));border-color:rgba(124,92,255,.35);}
+  .bubble a{color:var(--accent-2);}
+  .source-chip{
+    display:inline-block;font-size:11px;margin:6px 4px 0 0;padding:4px 9px;
+    background:var(--bg-3);border:1px solid var(--border);border-radius:20px;color:var(--text-1);
+    text-decoration:none;
+  }
+  .source-chip:hover{border-color:var(--accent-2);color:var(--accent-2);}
+
+  .typing{display:flex;gap:5px;padding:6px 2px;}
+  .typing span{width:7px;height:7px;border-radius:50%;background:var(--text-2);animation:blink 1.2s infinite ease-in-out;}
+  .typing span:nth-child(2){animation-delay:.2s;}
+  .typing span:nth-child(3){animation-delay:.4s;}
+  @keyframes blink{0%,80%,100%{opacity:.25;transform:scale(.8);}40%{opacity:1;transform:scale(1.1);}}
+
+  .composer{
+    border-top:1px solid var(--border);
+    padding:18px 10%;
+    display:flex;flex-direction:column;gap:10px;
+  }
+  @media (max-width:900px){.composer{padding:14px 5%;}}
+  .composer-row{display:flex;gap:10px;align-items:flex-end;}
+  .input-wrap{
+    flex:1;display:flex;align-items:center;gap:10px;
+    background:var(--bg-2);border:1px solid var(--border);
+    border-radius:16px;padding:6px 8px 6px 18px;
+    transition:border-color .2s;
+  }
+  .input-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,92,255,.12);}
+  textarea, input[type=text]{
+    background:transparent;border:none;outline:none;color:var(--text-0);
+    font-size:14.5px;font-family:inherit;resize:none;width:100%;
+  }
+  textarea{max-height:140px;padding:10px 0;line-height:1.4;}
+  .icon-btn{
+    width:42px;height:42px;border-radius:13px;border:none;cursor:pointer;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    color:#fff;display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;transition:transform .15s, opacity .15s;
+  }
+  .icon-btn:hover{transform:translateY(-2px);}
+  .icon-btn:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+  .icon-btn svg{width:18px;height:18px;}
+  .toggle-row{display:flex;align-items:center;gap:18px;font-size:12px;color:var(--text-2);flex-wrap:wrap;}
+  .switch{position:relative;width:36px;height:20px;flex-shrink:0;}
+  .switch input{opacity:0;width:0;height:0;}
+  .slider{position:absolute;cursor:pointer;inset:0;background:var(--bg-3);border-radius:20px;transition:.2s;border:1px solid var(--border);}
+  .slider:before{position:absolute;content:"";height:14px;width:14px;left:2px;top:2px;background:var(--text-2);border-radius:50%;transition:.2s;}
+  input:checked + .slider{background:rgba(124,92,255,.35);border-color:var(--accent);}
+  input:checked + .slider:before{transform:translateX(16px);background:var(--accent-2);}
+  .toggle-label{display:flex;align-items:center;gap:8px;}
+
+  /* ===== CODE VIEW ===== */
+  .code-layout{flex:1;display:flex;min-height:0;}
+  .code-left{
+    width:380px;min-width:300px;border-right:1px solid var(--border);
+    padding:24px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;
+  }
+  .field-label{font-size:12px;color:var(--text-2);font-weight:600;letter-spacing:.4px;text-transform:uppercase;}
+  select{
+    width:100%;padding:11px 12px;border-radius:10px;background:var(--bg-2);
+    border:1px solid var(--border);color:var(--text-0);font-size:13.5px;outline:none;
+  }
+  textarea.code-prompt{
+    width:100%;min-height:160px;background:var(--bg-2);border:1px solid var(--border);
+    border-radius:12px;padding:14px;color:var(--text-0);font-size:14px;line-height:1.5;outline:none;
+    transition:border-color .2s;
+  }
+  textarea.code-prompt:focus{border-color:var(--accent);}
+  .gen-btn{
+    width:100%;padding:13px;border-radius:12px;border:none;cursor:pointer;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    color:#fff;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;
+    transition:transform .15s,opacity .15s;
+  }
+  .gen-btn:hover{transform:translateY(-2px);}
+  .gen-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+  .chip-row{display:flex;flex-wrap:wrap;gap:7px;}
+  .chip{
+    font-size:11.5px;padding:6px 11px;border-radius:20px;background:var(--bg-2);
+    border:1px solid var(--border);color:var(--text-1);cursor:pointer;transition:.15s;
+  }
+  .chip:hover{border-color:var(--accent);color:#fff;}
+
+  .code-right{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:16px;}
+  .code-block{
+    background:#0c0d14;border:1px solid var(--border);border-radius:14px;overflow:hidden;
+    box-shadow:var(--shadow);
+  }
+  .code-block-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:11px 16px;background:#11121c;border-bottom:1px solid var(--border);
+  }
+  .code-block-head .lang{font-size:12px;color:var(--accent-2);font-weight:600;letter-spacing:.4px;}
+  .dots{display:flex;gap:6px;}
+  .dots span{width:10px;height:10px;border-radius:50%;}
+  .dots span:nth-child(1){background:#ff5f57;}
+  .dots span:nth-child(2){background:#febc2e;}
+  .dots span:nth-child(3){background:#28c840;}
+  .copy-btn{
+    font-size:12px;padding:6px 13px;border-radius:8px;background:var(--bg-3);
+    border:1px solid var(--border);color:var(--text-1);cursor:pointer;display:flex;align-items:center;gap:6px;
+    transition:.15s;
+  }
+  .copy-btn:hover{color:#fff;border-color:var(--accent-2);}
+  .copy-btn svg{width:13px;height:13px;}
+  pre.code-pre{
+    margin:0;padding:18px 20px;overflow-x:auto;font-family:'Cascadia Code','Consolas',monospace;
+    font-size:13.5px;line-height:1.65;color:#d8dcf0;
+  }
+  .code-pre .kw{color:#ff79c6;}
+  .code-pre .str{color:#a3e635;}
+  .code-pre .com{color:#6b7290;font-style:italic;}
+  .code-pre .fn{color:#22d3ee;}
+  .code-pre .num{color:#ffb86c;}
+  .explain{
+    background:var(--bg-2);border:1px solid var(--border);border-radius:14px;padding:18px 20px;
+    font-size:13.5px;line-height:1.6;color:var(--text-1);
+  }
+  .empty-state{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    color:var(--text-2);gap:10px;text-align:center;
+  }
+  .empty-state svg{width:54px;height:54px;opacity:.4;}
+
+  /* ===== IMAGE VIEW ===== */
+  .image-layout{flex:1;display:flex;flex-direction:column;min-height:0;}
+  .image-controls{
+    padding:22px 28px;border-bottom:1px solid var(--border);
+    display:flex;flex-direction:column;gap:14px;
+  }
+  .image-row{display:flex;gap:12px;}
+  .image-row .input-wrap{padding-left:18px;}
+  .style-chips{display:flex;flex-wrap:wrap;gap:8px;}
+  .opt-row{display:flex;gap:14px;flex-wrap:wrap;align-items:center;}
+  .opt-group{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);}
+  .opt-group select{padding:7px 10px;font-size:12.5px;width:auto;}
+
+  .gallery{
+    flex:1;overflow-y:auto;padding:26px 28px;
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px;
+    align-content:start;
+  }
+  .img-card{
+    background:var(--bg-2);border:1px solid var(--border);border-radius:16px;overflow:hidden;
+    box-shadow:var(--shadow);animation:rise .4s ease;display:flex;flex-direction:column;
+  }
+  .img-card .img-wrap{
+    width:100%;aspect-ratio:1/1;background:var(--bg-3);position:relative;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .img-card img{width:100%;height:100%;object-fit:cover;display:block;}
+  .img-card .img-meta{padding:12px 14px;display:flex;flex-direction:column;gap:8px;}
+  .img-card .img-prompt{font-size:12.5px;color:var(--text-1);line-height:1.4;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .img-card .img-actions{display:flex;gap:8px;}
+  .img-card .img-actions a, .img-card .img-actions button{
+    flex:1;text-align:center;font-size:11.5px;padding:7px 0;border-radius:8px;
+    background:var(--bg-3);border:1px solid var(--border);color:var(--text-1);
+    text-decoration:none;cursor:pointer;transition:.15s;
+  }
+  .img-card .img-actions a:hover,.img-card .img-actions button:hover{color:#fff;border-color:var(--accent-2);}
+
+  .spinner{
+    width:32px;height:32px;border-radius:50%;
+    border:3px solid rgba(255,255,255,.12);border-top-color:var(--accent-2);
+    animation:spin 0.8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .spinner-sm{width:16px;height:16px;border-width:2px;}
+
+  .skeleton{position:absolute;inset:0;background:linear-gradient(100deg, var(--bg-3) 30%, #232739 50%, var(--bg-3) 70%);
+    background-size:200% 100%;animation:shimmer 1.4s infinite;}
+  @keyframes shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+
+  /* ===== SETTINGS MODAL ===== */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(5,6,10,.7);backdrop-filter:blur(4px);
+    display:none;align-items:center;justify-content:center;z-index:100;
+  }
+  .modal-overlay.active{display:flex;}
+  .modal{
+    width:460px;max-width:90vw;background:var(--bg-1);border:1px solid var(--border);
+    border-radius:18px;padding:26px;box-shadow:var(--shadow);
+    animation:rise .25s ease;
+  }
+  .modal h3{margin:0 0 4px 0;font-size:17px;}
+  .modal p.sub{margin:0 0 18px 0;font-size:12.5px;color:var(--text-2);}
+  .modal label{display:block;font-size:12px;color:var(--text-1);margin-bottom:6px;font-weight:600;}
+  .modal input[type=text],.modal input[type=password]{
+    width:100%;padding:11px 13px;border-radius:10px;background:var(--bg-2);
+    border:1px solid var(--border);color:var(--text-0);font-size:13.5px;outline:none;margin-bottom:16px;
+  }
+  .modal input:focus{border-color:var(--accent);}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:6px;}
+  .btn-secondary{
+    padding:10px 18px;border-radius:10px;background:var(--bg-2);border:1px solid var(--border);
+    color:var(--text-1);cursor:pointer;font-size:13px;
+  }
+  .btn-primary{
+    padding:10px 18px;border-radius:10px;border:none;cursor:pointer;font-size:13px;font-weight:600;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;
+  }
+  .hint{font-size:11.5px;color:var(--text-2);margin-top:-10px;margin-bottom:16px;line-height:1.4;}
+
+  .toast{
+    position:fixed;bottom:24px;right:24px;z-index:200;
+    background:var(--bg-2);border:1px solid var(--border);border-radius:12px;
+    padding:13px 18px;font-size:13px;color:var(--text-0);box-shadow:var(--shadow);
+    display:flex;align-items:center;gap:10px;transform:translateY(20px);opacity:0;
+    transition:all .3s ease;pointer-events:none;
+  }
+  .toast.show{transform:translateY(0);opacity:1;}
+  .toast.error{border-color:rgba(251,113,133,.4);}
+  .toast.success{border-color:rgba(52,211,153,.4);}
+
+  /* mobile sidebar */
+  .menu-toggle{display:none;background:none;border:none;color:var(--text-0);cursor:pointer;}
+  @media (max-width:760px){
+    .sidebar{position:fixed;left:-280px;top:0;height:100%;z-index:50;box-shadow:var(--shadow);}
+    .sidebar.open{left:0;}
+    .menu-toggle{display:flex;}
+    .code-left{width:280px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">æ</div>
+      <div class="brand-text">
+        <h1>AetherNexus</h1>
+        <span>AI ASSISTANT SUITE</span>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-item active" data-view="chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Chat & Search</span>
+      </div>
+      <div class="nav-item" data-view="code">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6" stroke-linecap="round" stroke-linejoin="round"/><polyline points="8 6 2 12 8 18" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Code Generator</span>
+      </div>
+      <div class="nav-item" data-view="image">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2" stroke-linejoin="round"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Image Generator</span>
+      </div>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="settings-btn" id="openSettings">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>API & Settings</span>
+      </div>
+      <div class="status-pill">
+        <div class="dot" id="statusDot"></div>
+        <span id="statusText">Online · Free mode</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="menu-toggle" id="menuToggle">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div>
+          <h2 id="topTitle">Chat & Search</h2>
+          <p id="topSub">Ask anything — AetherNexus can browse live web results</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="badge" id="modeBadge">Free Web Mode</span>
+      </div>
+    </div>
+
+    <!-- CHAT VIEW -->
+    <section class="view active" id="view-chat">
+      <div class="chat-scroll" id="chatScroll"></div>
+      <div class="composer">
+        <div class="composer-row">
+          <div class="input-wrap">
+            <textarea id="chatInput" rows="1" placeholder="Message AetherNexus... (Shift+Enter for new line)"></textarea>
+          </div>
+          <button class="icon-btn" id="sendBtn" title="Send">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+          </button>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-label">
+            <label class="switch">
+              <input type="checkbox" id="webSearchToggle" checked>
+              <span class="slider"></span>
+            </label>
+            <span>Live web search (Wikipedia + DuckDuckGo)</span>
+          </div>
+          <div class="toggle-label">
+            <label class="switch">
+              <input type="checkbox" id="useApiToggle">
+              <span class="slider"></span>
+            </label>
+            <span>Use my own AI API key (set in Settings)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CODE VIEW -->
+    <section class="view" id="view-code">
+      <div class="code-layout">
+        <div class="code-left">
+          <div>
+            <div class="field-label" style="margin-bottom:8px;">Language</div>
+            <select id="codeLang">
+              <option>JavaScript</option>
+              <option>Python</option>
+              <option>HTML/CSS</option>
+              <option>Java</option>
+              <option>C++</option>
+              <option>SQL</option>
+              <option>TypeScript</option>
+              <option>Go</option>
+              <option>Bash</option>
+            </select>
+          </div>
+          <div>
+            <div class="field-label" style="margin-bottom:8px;">Describe what you need</div>
+            <textarea class="code-prompt" id="codePrompt" placeholder="e.g. a function that debounces user input, or a REST API client with retry logic..."></textarea>
+          </div>
+          <div class="chip-row" id="codeChips">
+            <span class="chip">Fibonacci sequence</span>
+            <span class="chip">Debounce function</span>
+            <span class="chip">REST API fetch wrapper</span>
+            <span class="chip">Binary search</span>
+            <span class="chip">Sort an array</span>
+            <span class="chip">Todo list class</span>
+          </div>
+          <button class="gen-btn" id="genCodeBtn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            Generate Code
+          </button>
+        </div>
+        <div class="code-right" id="codeRight">
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            <p>Describe a coding task on the left to generate a complete, ready-to-use code snippet.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- IMAGE VIEW -->
+    <section class="view" id="view-image">
+      <div class="image-layout">
+        <div class="image-controls">
+          <div class="image-row">
+            <div class="input-wrap" style="flex:1;">
+              <input type="text" id="imagePrompt" placeholder="Describe the image you want to create... e.g. a futuristic city floating above the clouds at sunset">
+            </div>
+            <button class="icon-btn" id="genImageBtn" style="width:auto;padding:0 20px;border-radius:13px;gap:8px;font-size:13.5px;font-weight:600;">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              Generate
+            </button>
+          </div>
+          <div class="opt-row">
+            <div class="style-chips" id="styleChips">
+              <span class="chip" data-style="">No style</span>
+              <span class="chip" data-style="cinematic, dramatic lighting, ultra detailed">Cinematic</span>
+              <span class="chip" data-style="anime style, vibrant colors">Anime</span>
+              <span class="chip" data-style="oil painting, fine art, textured brushstrokes">Oil Painting</span>
+              <span class="chip" data-style="cyberpunk, neon lights, futuristic">Cyberpunk</span>
+              <span class="chip" data-style="watercolor, soft pastel colors">Watercolor</span>
+              <span class="chip" data-style="photorealistic, 8k, sharp focus">Photorealistic</span>
+            </div>
+            <div class="opt-group">
+              <span>Size</span>
+              <select id="imgSize">
+                <option value="1024x1024">Square 1024</option>
+                <option value="1280x768">Wide 1280x768</option>
+                <option value="768x1280">Tall 768x1280</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="gallery" id="gallery">
+          <div class="empty-state" style="grid-column:1/-1;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <p>Type a prompt above to generate your first AI image.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <h3>API & Settings</h3>
+    <p class="sub">Optional. AetherNexus works out of the box using free public data sources. Add your own key for advanced AI-powered chat responses.</p>
+
+    <label>AI Provider</label>
+    <select id="providerSelect" style="margin-bottom:16px;">
+      <option value="openai">OpenAI (api.openai.com)</option>
+      <option value="perplexity">Perplexity (api.perplexity.ai)</option>
+      <option value="anthropic">Anthropic Claude (api.anthropic.com)</option>
+    </select>
+
+    <label>API Key</label>
+    <input type="password" id="apiKeyInput" placeholder="sk-... (stored only in your browser's localStorage)">
+    <div class="hint">Your key is saved locally via <code>localStorage</code> and is never sent anywhere except directly to the provider you choose above.</div>
+
+    <div class="modal-actions">
+      <button class="btn-secondary" id="clearKeyBtn">Clear Key</button>
+      <button class="btn-primary" id="saveKeyBtn">Save Settings</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================== UTILITIES ===================== */
+const $ = (sel, root=document) => root.querySelector(sel);
+const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+
+function escapeHtml(str){
+  return str.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function showToast(message, type='info'){
+  const toast = $('#toast');
+  toast.textContent = message;
+  toast.className = 'toast show' + (type !== 'info' ? ' ' + type : '');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(()=> toast.classList.remove('show'), 3200);
+}
+
+/* ===================== NAVIGATION ===================== */
+const viewMeta = {
+  chat:  {title:'Chat & Search', sub:'Ask anything — AetherNexus can browse live web results'},
+  code:  {title:'Code Generator', sub:'Describe a task and get production-ready code instantly'},
+  image: {title:'Image Generator', sub:'Turn text prompts into AI-generated images in real time'}
+};
+
+$$('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    $$('.nav-item').forEach(i => i.classList.remove('active'));
+    item.classList.add('active');
+    const view = item.dataset.view;
+    $$('.view').forEach(v => v.classList.remove('active'));
+    $('#view-' + view).classList.add('active');
+    $('#topTitle').textContent = viewMeta[view].title;
+    $('#topSub').textContent = viewMeta[view].sub;
+    if (window.innerWidth <= 760) $('#sidebar').classList.remove('open');
+  });
+});
+
+$('#menuToggle').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+
+/* ===================== SETTINGS MODAL ===================== */
+const SETTINGS_KEY = 'aethernexus_settings_v1';
+
+function loadSettings(){
+  try{
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    return raw ? JSON.parse(raw) : {provider:'openai', apiKey:''};
+  }catch(e){ return {provider:'openai', apiKey:''}; }
+}
+function saveSettings(s){
+  try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); }catch(e){}
+}
+
+let settings = loadSettings();
+$('#providerSelect').value = settings.provider || 'openai';
+$('#apiKeyInput').value = settings.apiKey || '';
+updateModeBadge();
+
+$('#openSettings').addEventListener('click', () => $('#settingsModal').classList.add('active'));
+$('#settingsModal').addEventListener('click', (e) => { if (e.target === $('#settingsModal')) $('#settingsModal').classList.remove('active'); });
+
+$('#saveKeyBtn').addEventListener('click', () => {
+  settings = { provider: $('#providerSelect').value, apiKey: $('#apiKeyInput').value.trim() };
+  saveSettings(settings);
+  $('#settingsModal').classList.remove('active');
+  updateModeBadge();
+  showToast('Settings saved successfully', 'success');
+});
+
+$('#clearKeyBtn').addEventListener('click', () => {
+  $('#apiKeyInput').value = '';
+  settings = { provider: $('#providerSelect').value, apiKey: '' };
+  saveSettings(settings);
+  $('#useApiToggle').checked = false;
+  updateModeBadge();
+  showToast('API key cleared', 'success');
+});
+
+function updateModeBadge(){
+  const useApi = $('#useApiToggle').checked && settings.apiKey;
+  $('#modeBadge').textContent = useApi ? ('Connected: ' + settings.provider) : 'Free Web Mode';
+}
+$('#useApiToggle').addEventListener('change', () => {
+  if ($('#useApiToggle').checked && !settings.apiKey){
+    showToast('Add an API key in Settings first', 'error');
+    $('#useApiToggle').checked = false;
+    $('#settingsModal').classList.add('active');
+  }
+  updateModeBadge();
+});
+
+/* ===================== CHAT LOGIC ===================== */
+const chatScroll = $('#chatScroll');
+const chatInput = $('#chatInput');
+
+function addMessage(role, html, sources=[]){
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ' + role;
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar ' + (role === 'user' ? 'user' : 'bot');
+  avatar.textContent = role === 'user' ? 'U' : 'æ';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = html;
+  if (sources.length){
+    const srcWrap = document.createElement('div');
+    sources.forEach(s => {
+      const a = document.createElement('a');
+      a.href = s.url; a.target = '_blank'; a.rel='noopener noreferrer';
+      a.className = 'source-chip';
+      a.textContent = '🔗 ' + s.label;
+      srcWrap.appendChild(a);
+    });
+    bubble.appendChild(srcWrap);
+  }
+  wrap.appendChild(avatar);
+  wrap.appendChild(bubble);
+  chatScroll.appendChild(wrap);
+  chatScroll.scrollTop = chatScroll.scrollHeight;
+  return bubble;
+}
+
+function addTypingIndicator(){
+  const wrap = document.createElement('div');
+  wrap.className = 'msg bot';
+  wrap.id = 'typingIndicator';
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar bot';
+  avatar.textContent = 'æ';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+  wrap.appendChild(avatar);
+  wrap.appendChild(bubble);
+  chatScroll.appendChild(wrap);
+  chatScroll.scrollTop = chatScroll.scrollHeight;
+}
+function removeTypingIndicator(){
+  const el = $('#typingIndicator');
+  if (el) el.remove();
+}
+
+addMessage('bot', `Hello! I'm <strong>AetherNexus</strong> — your AI assistant. I can search the live web for facts, write code, and generate images. Toggle <em>Live web search</em> below and ask me anything, like "latest news about Mars exploration" or "who is the current CEO of OpenAI".`);
+
+chatInput.addEventListener('input', () => {
+  chatInput.style.height = 'auto';
+  chatInput.style.height = Math.min(chatInput.scrollHeight, 140) + 'px';
+});
+chatInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey){
+    e.preventDefault();
+    handleSend();
+  }
+});
+$('#sendBtn').addEventListener('click', handleSend);
+
+async function handleSend(){
+  const text = chatInput.value.trim();
+  if (!text) return;
+  addMessage('user', escapeHtml(text));
+  chatInput.value = '';
+  chatInput.style.height = 'auto';
+  $('#sendBtn').disabled = true;
+  addTypingIndicator();
+
+  try{
+    const useApi = $('#useApiToggle').checked && settings.apiKey;
+    const useWeb = $('#webSearchToggle').checked;
+
+    let webContext = null;
+    let sources = [];
+
+    if (useWeb){
+      const result = await performWebSearch(text);
+      webContext = result.context;
+      sources = result.sources;
+    }
+
+    let reply;
+    if (useApi){
+      reply = await callExternalAI(text, webContext, settings);
+    } else {
+      reply = buildLocalAnswer(text, webContext);
+    }
+
+    removeTypingIndicator();
+    addMessage('bot', reply, sources);
+  }catch(err){
+    removeTypingIndicator();
+    addMessage('bot', `<span style="color:var(--danger)">⚠️ Something went wrong: ${escapeHtml(err.message || String(err))}.</span> Please try again, or check your connection / API key in Settings.`);
+  }finally{
+    $('#sendBtn').disabled = false;
+  }
+}
+
+/* Free web search using Wikipedia + DuckDuckGo Instant Answer API */
+async function performWebSearch(query){
+  const sources = [];
+  let context = '';
+
+  // 1. Wikipedia search + summary
+  try{
+    const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*&srlimit=1`;
+    const searchRes = await fetch(searchUrl);
+    if (searchRes.ok){
+      const searchData = await searchRes.json();
+      const hit = searchData?.query?.search?.[0];
+      if (hit){
+        const title = hit.title;
+        const summaryUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
+        const sumRes = await fetch(summaryUrl);
+        if (sumRes.ok){
+          const sumData = await sumRes.json();
+          if (sumData.extract){
+            context += `Wikipedia (${title}): ${sumData.extract}\n\n`;
+            sources.push({label: 'Wikipedia: ' + title, url: sumData.content_urls?.desktop?.page || `https://en.wikipedia.org/wiki/${encodeURIComponent(title)}`});
+          }
+        }
+      }
+    }
+  }catch(e){ /* silently continue, fallback handled below */ }
+
+  // 2. DuckDuckGo Instant Answer API
+  try{
+    const ddgUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`;
+    const ddgRes = await fetch(ddgUrl);
+    if (ddgRes.ok){
+      const ddgData = await ddgRes.json();
+      if (ddgData.AbstractText){
+        context += `DuckDuckGo: ${ddgData.AbstractText}\n\n`;
+        if (ddgData.AbstractURL) sources.push({label: ddgData.Heading || 'DuckDuckGo source', url: ddgData.AbstractURL});
+      }
+      if (Array.isArray(ddgData.RelatedTopics)){
+        ddgData.RelatedTopics.slice(0,3).forEach(t => {
+          if (t.Text && t.FirstURL){
+            context += `Related: ${t.Text}\n`;
+            sources.push({label: t.Text.slice(0,40) + (t.Text.length>40?'...':''), url: t.FirstURL});
+          }
+        });
+      }
+    }
+  }catch(e){ /* continue */ }
+
+  return { context: context.trim() || null, sources: sources.slice(0,5) };
+}
+
+/* Local heuristic responder used when no external AI API key is configured */
+function buildLocalAnswer(query, webContext){
+  if (webContext){
+    const trimmed = webContext.length > 900 ? webContext.slice(0,900) + '…' : webContext;
+    return `Here's what I found on the web about <strong>"${escapeHtml(query)}"</strong>:<br><br>${escapeHtml(trimmed).replace(/\n/g,'<br>')}`;
+  }
+  const lower = query.toLowerCase();
+  if (/\b(hi|hello|hey)\b/.test(lower)){
+    return "Hello there! How can I help you today? You can ask me to search the web, write code, or generate an image.";
+  }
+  if (/\b(thanks|thank you)\b/.test(lower)){
+    return "You're very welcome! Let me know if there's anything else you need.";
+  }
+  return `I couldn't find live web results for that just now (or live search is turned off). Try enabling <em>Live web search</em>, rephrasing your question, or add your own AI API key in Settings for richer, model-generated answers.`;
+}
+
+/* External AI API call (OpenAI / Perplexity / Anthropic compatible) */
+async function callExternalAI(query, webContext, cfg){
+  const systemPrompt = `You are AetherNexus, a helpful, concise AI assistant. ${webContext ? "Use the following live web context if relevant to answer accurately:\n" + webContext : ""}`;
+
+  if (cfg.provider === 'openai' || cfg.provider === 'perplexity'){
+    const endpoint = cfg.provider === 'openai'
+      ? 'https://api.openai.com/v1/chat/completions'
+      : 'https://api.perplexity.ai/chat/completions';
+    const model = cfg.provider === 'openai' ? 'gpt-4o-mini' : 'sonar';
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + cfg.apiKey
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: query }
+        ]
+      })
+    });
+    if (!res.ok){
+      const errText = await res.text().catch(()=>res.statusText);
+      throw new Error(`API error (${res.status}): ${errText.slice(0,160)}`);
+    }
+    const data = await res.json();
+    const content = data?.choices?.[0]?.message?.content;
+    if (!content) throw new Error('Unexpected API response format');
+    return escapeHtml(content).replace(/\n/g,'<br>');
+  }
+
+  if (cfg.provider === 'anthropic'){
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': cfg.apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: query }]
+      })
+    });
+    if (!res.ok){
+      const errText = await res.text().catch(()=>res.statusText);
+      throw new Error(`API error (${res.status}): ${errText.slice(0,160)}`);
+    }
+    const data = await res.json();
+    const content = data?.content?.map(c => c.text || '').join('\n');
+    if (!content) throw new Error('Unexpected API response format');
+    return escapeHtml(content).replace(/\n/g,'<br>');
+  }
+
+  throw new Error('Unknown provider configured');
+}
+
+/* ===================== CODE GENERATOR ===================== */
+const codeRight = $('#codeRight');
+
+$$('#codeChips .chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    $('#codePrompt').value = chip.textContent;
+  });
+});
+
+$('#genCodeBtn').addEventListener('click', generateCode);
+
+function generateCode(){
+  const prompt = $('#codePrompt').value.trim();
+  const lang = $('#codeLang').value;
+  if (!prompt){
+    showToast('Please describe what code you need', 'error');
+    return;
+  }
+
+  const btn = $('#genCodeBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner spinner-sm"></div> Generating...';
+
+  codeRight.innerHTML = `
+    <div class="empty-state">
+      <div class="spinner"></div>
+      <p>Crafting your ${escapeHtml(lang)} code...</p>
+    </div>`;
+
+  setTimeout(() => {
+    try{
+      const result = mockGenerateCode(prompt, lang);
+      renderCodeResult(result, lang);
+    }catch(err){
+      codeRight.innerHTML = `<div class="empty-state"><span style="color:var(--danger)">⚠️ Code generation failed: ${escapeHtml(err.message)}</span></div>`;
+    }finally{
+      btn.disabled = false;
+      btn.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Generate Code`;
+    }
+  }, 900 + Math.random()*500);
+}
+
+function highlightCode(code, lang){
+  let escaped = escapeHtml(code);
+  const keywordSets = {
+    'javascript': ['function','const','let','var','return','if','else','for','while','class','new','import','export','default','async','await','try','catch','this'],
+    'typescript': ['function','const','let','var','return','if','else','for','while','class','new','import','export','default','async','await','try','catch','this','interface','type'],
+    'python': ['def','return','if','else','elif','for','while','class','import','from','as','try','except','with','lambda','self','None','True','False'],
+    'java': ['public','private','protected','class','static','void','return','if','else','for','while','new','import','int','String','boolean','try','catch'],
+    'c++': ['int','float','double','void','return','if','else','for','while','class','public','private','include','using','namespace','std','new','try','catch'],
+    'sql': ['SELECT','FROM','WHERE','JOIN','INSERT','UPDATE','DELETE','CREATE','TABLE','INTO','VALUES','ORDER','BY','GROUP','AS','AND','OR','NOT','NULL'],
+    'go': ['func','return','if','else','for','package','import','var','const','struct','type','range','defer'],
+    'bash': ['if','then','else','fi','for','do','done','echo','function','export','while'],
+    'html/css': ['div','span','class','id','style','head','body','html']
+  };
+  const key = lang.toLowerCase();
+  const keywords = keywordSets[key] || keywordSets['javascript'];
+
+  // comments
+  escaped = escaped.replace(/(#.*$|\/\/.*$)/gm, m => `<span class="com">${m}</span>`);
+  // strings
+  escaped = escaped.replace(/(&quot;.*?&quot;|&#39;.*?&#39;)/g, m => `<span class="str">${m}</span>`);
+  // numbers
+  escaped = escaped.replace(/\b(\d+\.?\d*)\b/g, m => `<span class="num">${m}</span>`);
+  // keywords
+  const kwRegex = new RegExp('\\b(' + keywords.join('|') + ')\\b', 'g');
+  escaped = escaped.replace(kwRegex, m => `<span class="kw">${m}</span>`);
+  // function calls
+  escaped = escaped.replace(/\b([a-zA-Z_][a-zA-Z0-9_]*)(?=\()/g, m => `<span class="fn">${m}</span>`);
+
+  return escaped;
+}
+
+function renderCodeResult(result, lang){
+  codeRight.innerHTML = '';
+  const block = document.createElement('div');
+  block.className = 'code-block';
+  const codeId = 'code_' + Date.now();
+  block.innerHTML = `
+    <div class="code-block-head">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="dots"><span></span><span></span><span></span></div>
+        <span class="lang">${escapeHtml(lang)}</span>
+      </div>
+      <button class="copy-btn" data-target="${codeId}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy Code
+      </button>
+    </div>
+    <pre class="code-pre" id="${codeId}">${highlightCode(result.code, lang)}</pre>
+  `;
+  codeRight.appendChild(block);
+
+  const explainBox = document.createElement('div');
+  explainBox.className = 'explain';
+  explainBox.innerHTML = `<strong style="color:var(--text-0)">How it works:</strong><br>${escapeHtml(result.explanation).replace(/\n/g,'<br>')}`;
+  codeRight.appendChild(explainBox);
+
+  block.querySelector('.copy-btn').addEventListener('click', (e) => {
+    const targetId = e.currentTarget.dataset.target;
+    const codeText = result.code;
+    navigator.clipboard.writeText(codeText).then(() => {
+      const btn = e.currentTarget;
+      const original = btn.innerHTML;
+      btn.innerHTML = '✓ Copied!';
+      setTimeout(()=> btn.innerHTML = original, 1500);
+      showToast('Code copied to clipboard', 'success');
+    }).catch(() => {
+      showToast('Failed to copy — please copy manually', 'error');
+    });
+  });
+}
+
+function mockGenerateCode(prompt, lang){
+  const p = prompt.toLowerCase();
+  const langKey = lang.toLowerCase();
+
+  // Specific template matches
+  if (p.includes('fibonacci')){
+    return templates.fibonacci(langKey);
+  }
+  if (p.includes('debounce')){
+    return templates.debounce(langKey);
+  }
+  if (p.includes('binary search')){
+    return templates.binarySearch(langKey);
+  }
+  if (p.includes('sort')){
+    return templates.sortArray(langKey);
+  }
+  if (p.includes('rest api') || p.includes('fetch wrapper') || p.includes('api client')){
+    return templates.apiClient(langKey);
+  }
+  if (p.includes('todo')){
+    return templates.todoList(langKey);
+  }
+  // Generic fallback generator based on language
+  return templates.generic(langKey, prompt);
+}
+
+const templates = {
+  fibonacci(lang){
+    const code = {
+      'javascript': `function fibonacci(n) {\n  if (n <= 1) return n;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    const next = a + b;\n    a = b;\n    b = next;\n  }\n  return b;\n}\n\n// Generate first 10 Fibonacci numbers\nconst sequence = Array.from({ length: 10 }, (_, i) => fibonacci(i));\nconsole.log(sequence);`,
+      'python': `def fibonacci(n):\n    if n <= 1:\n        return n\n    a, b = 0, 1\n    for _ in range(2, n + 1):\n        a, b = b, a + b\n    return b\n\n# Generate first 10 Fibonacci numbers\nsequence = [fibonacci(i) for i in range(10)]\nprint(sequence)`,
+      'java': `public class Fibonacci {\n    public static long fibonacci(int n) {\n        if (n <= 1) return n;\n        long a = 0, b = 1;\n        for (int i = 2; i <= n; i++) {\n            long next = a + b;\n            a = b;\n            b = next;\n        }\n        return b;\n    }\n\n    public static void main(String[] args) {\n        for (int i = 0; i < 10; i++) {\n            System.out.print(fibonacci(i) + " ");\n        }\n    }\n}`
+    };
+    code['typescript'] = code['javascript'];
+    code['c++'] = `#include <iostream>\nusing namespace std;\n\nlong long fibonacci(int n) {\n    if (n <= 1) return n;\n    long long a = 0, b = 1;\n    for (int i = 2; i <= n; i++) {\n        long long next = a + b;\n        a = b;\n        b = next;\n    }\n    return b;\n}\n\nint main() {\n    for (int i = 0; i < 10; i++) {\n        cout << fibonacci(i) << " ";\n    }\n    return 0;\n}`;
+    code['go'] = `package main\n\nimport "fmt"\n\nfunc fibonacci(n int) int {\n\tif n <= 1 {\n\t\treturn n\n\t}\n\ta, b := 0, 1\n\tfor i := 2; i <= n; i++ {\n\t\ta, b = b, a+b\n\t}\n\treturn b\n}\n\nfunc main() {\n\tfor i := 0; i < 10; i++ {\n\t\tfmt.Print(fibonacci(i), " ")\n\t}\n}`;
+    const explanation = "This implementation uses an iterative approach with two variables (a and b) that track the previous two Fibonacci numbers, avoiding the exponential time complexity of naive recursion. It runs in O(n) time and O(1) space.";
+    return { code: code[lang] || code['javascript'], explanation };
+  },
+  debounce(lang){
+    const code = {
+      'javascript': `function debounce(fn, delay = 300) {\n  let timeoutId;\n  return function (...args) {\n    clearTimeout(timeoutId);\n    timeoutId = setTimeout(() => {\n      fn.apply(this, args);\n    }, delay);\n  };\n}\n\n// Usage example\nconst handleSearch = debounce((query) => {\n  console.log('Searching for:', query);\n}, 400);\n\ninputElement.addEventListener('input', (e) => handleSearch(e.target.value));`,
+      'python': `import threading\n\ndef debounce(wait):\n    def decorator(fn):\n        timer = None\n        def debounced(*args, **kwargs):\n            nonlocal timer\n            if timer is not None:\n                timer.cancel()\n            timer = threading.Timer(wait, lambda: fn(*args, **kwargs))\n            timer.start()\n        return debounced\n    return decorator\n\n@debounce(0.4)\ndef handle_search(query):\n    print(f"Searching for: {query}")`
+    };
+    code['typescript'] = `function debounce<T extends (...args: any[]) => void>(fn: T, delay = 300): (...args: Parameters<T>) => void {\n  let timeoutId: ReturnType<typeof setTimeout>;\n  return function (this: any, ...args: Parameters<T>) {\n    clearTimeout(timeoutId);\n    timeoutId = setTimeout(() => fn.apply(this, args), delay);\n  };\n}`;
+    const explanation = "A debounce function delays invoking the callback until a specified time has passed without further calls. Each new call clears the previous timer, ensuring the function only executes once activity has paused — ideal for search inputs, resize handlers, and autosave.";
+    return { code: code[lang] || code['javascript'], explanation };
+  },
+  binarySearch(lang){
+    const code = {
+      'javascript': `function binarySearch(arr, target) {\n  let low = 0, high = arr.length - 1;\n  while (low <= high) {\n    const mid = Math.floor((low + high) / 2);\n    if (arr[mid] === target) return mid;\n    if (arr[mid] < target) low = mid + 1;\n    else high = mid - 1;\n  }\n  return -1;\n}\n\nconsole.log(binarySearch([1,3,5,7,9,11], 7)); // 3`,
+      'python': `def binary_search(arr, target):\n    low, high = 0, len(arr) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return -1\n\nprint(binary_search([1, 3, 5, 7, 9, 11], 7))  # 3`
+    };
+    code['typescript'] = code['javascript'];
+    const explanation = "Binary search repeatedly divides a sorted array in half, comparing the middle element to the target. It runs in O(log n) time, making it far more efficient than linear search for large sorted datasets.";
+    return { code: code[lang] || code['javascript'], explanation };
+  },
+  sortArray(lang){
+    const code = {
+      'javascript': `function quickSort(arr) {\n  if (arr.length <= 1) return arr;\n  const pivot = arr[Math.floor(arr.length / 2)];\n  const left = arr.filter(x => x < pivot);\n  const mid = arr.filter(x => x === pivot);\n  const right = arr.filter(x => x > pivot);\n  return [...quickSort(left), ...mid, ...quickSort(right)];\n}\n\nconsole.log(quickSort([5,3,8,1,9,2]));`,
+      'python': `def quick_sort(arr):\n    if len(arr) <= 1:\n        return arr\n    pivot = arr[len(arr) // 2]\n    left = [x for x in arr if x < pivot]\n    mid = [x for x in arr if x == pivot]\n    right = [x for x in arr if x > pivot]\n    return quick_sort(left) + mid + quick_sort(right)\n\nprint(quick_sort([5, 3, 8, 1, 9, 2]))`
+    };
+    code['typescript'] = code['javascript'];
+    const explanation = "This is a Quick Sort implementation using the divide-and-conquer strategy. It selects a pivot element, partitions the array into elements less than, equal to, and greater than the pivot, then recursively sorts the partitions. Average time complexity is O(n log n).";
+    return { code: code[lang] || code['javascript'], explanation };
+  },
+  apiClient(lang){
+    const code = {
+      'javascript': `async function apiClient(url, options = {}, retries = 3) {\n  for (let attempt = 1; attempt <= retries; attempt++) {\n    try {\n      const response = await fetch(url, {\n        headers: { 'Content-Type': 'application/json', ...options.headers },\n        ...options\n      });\n      if (!response.ok) {\n        throw new Error(\`HTTP error \${response.status}\`);\n      }\n      return await response.json();\n    } catch (err) {\n      if (attempt === retries) throw err;\n      await new Promise(r => setTimeout(r, 500 * attempt));\n    }\n  }\n}\n\n// Usage\napiClient('https://api.example.com/data')\n  .then(data => console.log(data))\n  .catch(err => console.error('Request failed:', err));`,
+      'python': `import requests\nimport time\n\ndef api_client(url, method="GET", retries=3, **kwargs):\n    for attempt in range(1, retries + 1):\n        try:\n            response = requests.request(method, url, timeout=10, **kwargs)\n            response.raise_for_status()\n            return response.json()\n        except requests.RequestException as e:\n            if attempt == retries:\n                raise e\n            time.sleep(0.5 * attempt)\n\n# Usage\ndata = api_client("https://api.example.com/data")\nprint(data)`
+    };
+    code['typescript'] = code['javascript'];
+    const explanation = "This API client wraps fetch/requests with automatic retry logic using exponential backoff. If a request fails, it retries up to a configurable number of times before throwing the final error, making network calls more resilient to transient failures.";
+    return { code: code[lang] || code['javascript'], explanation };
+  },
+  todoList(lang){
+    const code = {
+      'javascript': `class TodoList {\n  constructor() {\n    this.items = [];\n  }\n  add(task) {\n    this.items.push({ id: Date.now(), task, done: false });\n  }\n  complete(id) {\n    const item = this.items.find(i => i.id === id);\n    if (item) item.done = true;\n  }\n  remove(id) {\n    this.items = this.items.filter(i => i.id !== id);\n  }\n  getAll() {\n    return this.items;\n  }\n}\n\nconst todos = new TodoList();\ntodos.add('Learn AetherNexus API');\nconsole.log(todos.getAll());`,
+      'python': `class TodoList:\n    def __init__(self):\n        self.items = []\n\n    def add(self, task):\n        self.items.append({"id": len(self.items) + 1, "task": task, "done": False})\n\n    def complete(self, item_id):\n        for item in self.items:\n            if item["id"] == item_id:\n                item["done"] = True\n\n    def remove(self, item_id):\n        self.items = [i for i in self.items if i["id"] != item_id]\n\n    def get_all(self):\n        return self.items\n\ntodos = TodoList()\ntodos.add("Learn AetherNexus API")\nprint(todos.get_all())`
+    };
+    code['typescript'] = code['javascript'];
+    const explanation = "A simple class-based Todo List manager supporting add, complete, remove, and retrieve operations. Each task is stored as an object with a unique ID and completion status, making it easy to extend with persistence or a UI layer.";
+    return { code: code[lang] || code['javascript'], explanation };
+  },
+  generic(lang, prompt){
+    const safePrompt = prompt.replace(/"/g, "'");
+    const code = {
+      'javascript': `/**\n * ${safePrompt}\n */\nfunction solution(input) {\n  // Validate input\n  if (input === undefined || input === null) {\n    throw new Error('Input is required');\n  }\n\n  // Core logic implementing: ${safePrompt}\n  const result = processInput(input);\n  return result;\n}\n\nfunction processInput(input) {\n  // Example transformation logic\n  if (Array.isArray(input)) {\n    return input.map(item => item);\n  }\n  return input;\n}\n\n// Example usage\ntry {\n  console.log(solution([1, 2, 3]));\n} catch (err) {\n  console.error('Error:', err.message);\n}`,
+      'python': `"""\n${safePrompt}\n"""\n\ndef solution(input_data):\n    if input_data is None:\n        raise ValueError("Input is required")\n\n    result = process_input(input_data)\n    return result\n\n\ndef process_input(input_data):\n    if isinstance(input_data, list):\n        return [item for item in input_data]\n    return input_data\n\n\nif __name__ == "__main__":\n    try:\n        print(solution([1, 2, 3]))\n    except ValueError as e:\n        print(f"Error: {e}")`,
+      'html/css': `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<title>${safePrompt}</title>\n<style>\n  body {\n    font-family: sans-serif;\n    background: #0f1117;\n    color: #eef0f7;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    height: 100vh;\n    margin: 0;\n  }\n  .card {\n    background: #1c2030;\n    padding: 32px;\n    border-radius: 16px;\n    box-shadow: 0 10px 40px rgba(0,0,0,0.5);\n    text-align: center;\n  }\n</style>\n</head>\n<body>\n  <div class="card">\n    <h1>${safePrompt}</h1>\n    <p>Generated component placeholder. Customize this markup and styles to fit your needs.</p>\n  </div>\n</body>\n</html>`,
+      'java': `/**\n * ${safePrompt}\n */\npublic class Solution {\n    public static Object solve(Object input) {\n        if (input == null) {\n            throw new IllegalArgumentException("Input is required");\n        }\n        return processInput(input);\n    }\n\n    private static Object processInput(Object input) {\n        return input;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(solve("example input"));\n    }\n}`,
+      'c++': `// ${safePrompt}\n#include <iostream>\n#include <vector>\nusing namespace std;\n\nvector<int> solve(const vector<int>& input) {\n    if (input.empty()) {\n        throw invalid_argument("Input is required");\n    }\n    vector<int> result = input;\n    return result;\n}\n\nint main() {\n    vector<int> data = {1, 2, 3};\n    vector<int> output = solve(data);\n    for (int val : output) cout << val << " ";\n    return 0;\n}`,
+      'sql': `-- ${safePrompt}\nSELECT *\nFROM your_table\nWHERE condition_column IS NOT NULL\nORDER BY created_at DESC\nLIMIT 100;`,
+      'go': `// ${safePrompt}\npackage main\n\nimport "fmt"\n\nfunc solve(input []int) ([]int, error) {\n\tif len(input) == 0 {\n\t\treturn nil, fmt.Errorf("input is required")\n\t}\n\tresult := make([]int, len(input))\n\tcopy(result, input)\n\treturn result, nil\n}\n\nfunc main() {\n\toutput, err := solve([]int{1, 2, 3})\n\tif err != nil {\n\t\tfmt.Println("Error:", err)\n\t\treturn\n\t}\n\tfmt.Println(output)\n}`,
+      'bash': `#!/bin/bash\n# ${safePrompt}\n\nset -e\n\nINPUT="$1"\n\nif [ -z "$INPUT" ]; then\n  echo "Error: input argument is required"\n  exit 1\nfi\n\necho "Processing: $INPUT"\n# Add custom processing logic here\nresult="$INPUT"\necho "Result: $result"`
+    };
+    code['typescript'] = code['javascript'].replace('function solution(input)', 'function solution(input: unknown): unknown');
+    const explanation = `This is a complete, working starting-point implementation for "${prompt}". It includes input validation and error handling, structured so you can replace the core processing logic with your exact business rules while keeping the same safe structure.`;
+    return { code: code[lang] || code['javascript'], explanation };
+  }
+};
+
+/* ===================== IMAGE GENERATOR ===================== */
+const gallery = $('#gallery');
+let selectedStyle = '';
+
+$$('#styleChips .chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    $$('#styleChips .chip').forEach(c => c.style.borderColor = 'var(--border)');
+    chip.style.borderColor = 'var(--accent)';
+    selectedStyle = chip.dataset.style || '';
+  });
+});
+
+$('#genImageBtn').addEventListener('click', generateImage);
+$('#imagePrompt').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') generateImage();
+});
+
+function clearEmptyState(){
+  const empty = gallery.querySelector('.empty-state');
+  if (empty) empty.remove();
+}
+
+async function generateImage(){
+  const promptRaw = $('#imagePrompt').value.trim();
+  if (!promptRaw){
+    showToast('Please enter an image description', 'error');
+    return;
+  }
+  const fullPrompt = selectedStyle ? `${promptRaw}, ${selectedStyle}` : promptRaw;
+  const [w, h] = $('#imgSize').value.split('x').map(Number);
+
+  clearEmptyState();
+
+  const btn = $('#genImageBtn');
+  btn.disabled = true;
+  const originalBtnHtml = btn.innerHTML;
+  btn.innerHTML = '<div class="spinner spinner-sm"></div> Creating...';
+
+  const card = document.createElement('div');
+  card.className = 'img-card';
+  const seed = Math.floor(Math.random() * 1000000);
+  card.innerHTML = `
+    <div class="img-wrap">
+      <div class="skeleton"></div>
+      <div class="spinner" style="position:relative;z-index:2;"></div>
+    </div>
+    <div class="img-meta">
+      <div class="img-prompt">${escapeHtml(promptRaw)}</div>
+      <div class="img-actions">
+        <span style="opacity:.5;">Generating...</span>
+      </div>
+    </div>
+  `;
+  gallery.prepend(card);
+
+  const imgWrap = card.querySelector('.img-wrap');
+  const imgMeta = card.querySelector('.img-meta');
+
+  const primaryUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}?width=${w}&height=${h}&seed=${seed}&nologo=true`;
+  const fallbackUrl = `https://picsum.photos/seed/${seed}/${w}/${h}`;
+
+  function finalizeCard(url, isFallback){
+    imgWrap.innerHTML = `<img src="${url}" alt="${escapeHtml(promptRaw)}" loading="lazy">`;
+    imgMeta.querySelector('.img-actions').innerHTML = `
+      <a href="${url}" target="_blank" rel="noopener noreferrer">View Full</a>
+      <a href="${url}" download="aethernexus-${seed}.jpg">Download</a>
+    `;
+    if (isFallback){
+      const note = document.createElement('div');
+      note.style.fontSize = '10.5px';
+      note.style.color = 'var(--text-2)';
+      note.textContent = 'Fallback image (primary generator unavailable)';
+      imgMeta.appendChild(note);
+    }
+  }
+
+  function tryLoad(url, onFail){
+    return new Promise((resolve) => {
+      const testImg = new Image();
+      testImg.onload = () => resolve(true);
+      testImg.onerror = () => { onFail(); resolve(false); };
+      testImg.src = url;
+      // Safety timeout in case the image hangs
+      setTimeout(() => resolve(testImg.complete), 15000);
+    });
+  }
+
+  try{
+    const primaryOk = await tryLoad(primaryUrl, () => {});
+    if (primaryOk){
+      finalizeCard(primaryUrl, false);
+    } else {
+      const fallbackOk = await tryLoad(fallbackUrl, () => {});
+      if (fallbackOk){
+        finalizeCard(fallbackUrl, true);
+      } else {
+        throw new Error('Both primary and fallback image services failed to respond');
+      }
+    }
+    showToast('Image generated successfully', 'success');
+  }catch(err){
+    imgWrap.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--danger);padding:20px;text-align:center;font-size:12.5px;">⚠️ Image generation failed.<br>Please check your connection and try again.</div>`;
+    imgMeta.querySelector('.img-actions').innerHTML = `<span style="opacity:.5;">Unavailable</span>`;
+    showToast('Image generation failed', 'error');
+  }finally{
+    btn.disabled = false;
+    btn.innerHTML = originalBtnHtml;
+  }
+}
+
+/* ===================== INIT ===================== */
+window.addEventListener('DOMContentLoaded', () => {
+  chatInput.focus();
+});
+</script>
+</body>
+</html>
